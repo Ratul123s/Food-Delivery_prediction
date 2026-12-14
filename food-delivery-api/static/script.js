@@ -1,7 +1,7 @@
 "use strict";
 
 /* ===== Config ===== */
-const API = "http://127.0.0.1:8000";
+const API = "http://127.0.0.1:8001/";
 
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
