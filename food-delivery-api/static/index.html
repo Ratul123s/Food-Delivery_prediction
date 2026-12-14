@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DropClock | Food Delivery Time Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="logo" href="/">DropClock</a>
+  <span class="status" id="status">Checking API...</span>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div>
+    <span>DropClock ✦ Faster routes ✦ Hotter food ✦ Smarter ETA ✦ DropClock ✦ Faster routes ✦ Hotter food ✦ Smarter ETA ✦ </span>
+    <span>DropClock ✦ Faster routes ✦ Hotter food ✦ Smarter ETA ✦ DropClock ✦ Faster routes ✦ Hotter food ✦ Smarter ETA ✦ </span>
+  </div>
+</div>
+
+<main>
+  <!-- ============ FORM VIEW ============ -->
+  <section id="formView" class="view">
+    <div class="hero">
+      <h1>How long until it lands?</h1>
+      <p>Set the rider, the route and the weather. A trained XGBoost model estimates your delivery time in minutes.</p>
+      <ul class="chips">
+        <li>XGBoost model</li>
+        <li>12 live inputs</li>
+        <li>Instant estimate</li>
+      </ul>
+    </div>
+
+    <form id="form" class="card" novalidate>
+      <div class="banner" id="banner" role="alert"></div>
+
+      <fieldset>
+        <legend>The rider</legend>
+        <div class="grid2">
+          <div class="f">
+            <label for="age">Rider age (18-60)</label>
+            <div class="pair">
+              <input type="range" id="r_age" min="18" max="60" value="29" data-t="age" aria-label="Rider age slider">
+              <input type="number" id="age" name="age" min="18" max="60" step="1" value="29">
+            </div>
+            <small class="err" data-for="age"></small>
+          </div>
+          <div class="f">
+            <label for="rating">Rider rating (1-5)</label>
+            <div class="pair">
+              <input type="range" id="r_rating" min="1" max="5" step="0.1" value="4.6" data-t="rating" aria-label="Rider rating slider">
+              <input type="number" id="rating" name="rating" min="1" max="5" step="0.1" value="4.6">
+            </div>
+            <small class="err" data-for="rating"></small>
+          </div>
+          <div class="f">
+            <label for="vehicle">Vehicle</label>
+            <select id="vehicle" name="vehicle">
+              <option value="bicycle">Bicycle</option>
+              <option value="electric_scooter">Electric scooter</option>
+              <option value="motorcycle" selected>Motorcycle</option>
+              <option value="scooter">Scooter</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="vc">Vehicle condition (0-3)</label>
+            <div class="pair">
+              <input type="range" id="vc" name="vehicle_condition" min="0" max="3" step="1" value="1" data-t="vcOut">
+              <output id="vcOut">1</output>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>The trip</legend>
+        <div class="grid2">
+          <div class="f">
+            <label for="distance_km">Distance in km (up to 30)</label>
+            <div class="pair">
+              <input type="range" id="r_distance_km" min="0.5" max="30" step="0.5" value="9" data-t="distance_km" aria-label="Distance slider">
+              <input type="number" id="distance_km" name="distance_km" min="0.1" max="30" step="0.1" value="9">
+            </div>
+            <small class="err" data-for="distance_km"></small>
+          </div>
+          <div class="f">
+            <label for="hr">Order time</label>
+            <div class="pair">
+              <input type="range" id="hr" name="order_hour" min="0" max="23" step="1" value="18" data-t="hrOut" data-fmt="hour">
+              <output id="hrOut">6 PM</output>
+            </div>
+          </div>
+          <div class="f wide">
+            <label id="trafficLbl">Road traffic</label>
+            <div class="seg" id="traffic" role="radiogroup" aria-labelledby="trafficLbl"></div>
+          </div>
+          <div class="f">
+            <label for="city">City type</label>
+            <select id="city" name="city">
+              <option value="Metropolitan" selected>Metropolitan</option>
+              <option value="Semi-Urban">Semi-Urban</option>
+              <option value="Urban">Urban</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="weather">Weather</label>
+            <select id="weather" name="weather">
+              <option value="Cloudy">Cloudy</option>
+              <option value="Fog">Fog</option>
+              <option value="Sandstorms">Sandstorms</option>
+              <option value="Stormy">Stormy</option>
+              <option value="Sunny" selected>Sunny</option>
+              <option value="Windy">Windy</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>The order</legend>
+        <div class="grid2">
+          <div class="f">
+            <label for="order_type">Order type</label>
+            <select id="order_type" name="order_type">
+              <option value="Buffet">Buffet</option>
+              <option value="Drinks">Drinks</option>
+              <option value="Meal" selected>Meal</option>
+              <option value="Snack">Snack</option>
+            </select>
+          </div>
+          <div class="f">
+            <label id="multiLbl">Deliveries at once</label>
+            <div class="seg" id="multi" role="radiogroup" aria-labelledby="multiLbl"></div>
+          </div>
+          <div class="f wide">
+            <label class="switch">
+              <input type="checkbox" id="festival" name="festival" class="sr">
+              <span class="sw"></span>
+              <span>Festival day</span>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn" id="submitBtn">Predict delivery time</button>
+    </form>
+  </section>
+
+  <!-- ============ RESULT VIEW ============ -->
+  <section id="resultView" class="view" hidden>
+    <div class="res">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="trk" cx="100" cy="100" r="88"/>
+          <circle class="bar" id="bar" cx="100" cy="100" r="88"/>
+        </svg>
+        <div class="eta">
+          <span id="etaNum">0</span>
+          <small>minutes</small>
+        </div>
+      </div>
+
+      <div class="out">
+        <p class="kicker">Estimated delivery time</p>
+        <h2 id="etaTag"></h2>
+        <p id="etaLong" class="mute"></p>
+        <div class="track" aria-hidden="true"><span class="rider" id="rider">🛵</span><span class="home">🏠</span></div>
+
+        <h3>Your assessment</h3>
+        <dl id="summary"></dl>
+
+        <p class="note"><strong>Experimental estimate.</strong> This prediction comes from a machine-learning model trained on past data. It is not a guarantee, and real delivery times can differ.</p>
+        <button class="btn" id="again" type="button">Estimate another order</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>DropClock is a college project. Predictions are experimental.</footer>
+
+<div class="loader" id="loader" hidden role="status" aria-live="polite">
+  <div class="spin"></div>
+  <p>Dispatching your rider...</p>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
